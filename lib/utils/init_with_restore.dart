@@ -10,6 +10,7 @@ import 'package:fluffychat/config/app_config.dart';
 import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/utils/client_manager.dart';
+import 'package:fluffychat/utils/matrix_id_wrappers.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:matrix/matrix.dart';
@@ -124,10 +125,10 @@ extension InitWithRestoreExtension on Client {
         await init(
           newToken: sessionBackup.accessToken,
           newOlmAccount: sessionBackup.olmAccount,
-          newDeviceID: sessionBackup.deviceId,
+          newDeviceID: sessionBackup.deviceId.asDeviceIdOrNull,
           newDeviceName: sessionBackup.deviceName,
           newHomeserver: Uri.tryParse(sessionBackup.homeserver),
-          newUserID: sessionBackup.userId,
+          newUserID: sessionBackup.userId.asUserIdOrNull,
           waitForFirstSync: false,
           waitUntilLoadCompletedLoaded: false,
           onInitStateChanged: (state) {

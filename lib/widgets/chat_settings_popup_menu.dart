@@ -16,14 +16,7 @@ import 'package:matrix/matrix.dart';
 
 import 'matrix.dart';
 
-enum ChatPopupMenuActions {
-  details,
-  encryption,
-  leave,
-  search,
-  videoChat,
-  customise,
-}
+enum ChatPopupMenuActions { details, encryption, leave, videoChat, customise }
 
 class ChatSettingsPopupMenu extends StatefulWidget {
   final Room room;
@@ -109,9 +102,6 @@ class ChatSettingsPopupMenuState extends State<ChatSettingsPopupMenu> {
               case ChatPopupMenuActions.details:
                 _showChatDetails();
                 break;
-              case ChatPopupMenuActions.search:
-                context.go('/rooms/${widget.room.id}/search');
-                break;
               case ChatPopupMenuActions.encryption:
                 context.go('/rooms/${widget.room.id}/encryption');
                 break;
@@ -158,17 +148,6 @@ class ChatSettingsPopupMenuState extends State<ChatSettingsPopupMenu> {
                     const Icon(Icons.call_outlined),
                     const SizedBox(width: 12),
                     Text(L10n.of(context).videoCall),
-                  ],
-                ),
-              ),
-            if (widget.room.membership case .join || .leave)
-              PopupMenuItem<ChatPopupMenuActions>(
-                value: ChatPopupMenuActions.search,
-                child: Row(
-                  children: [
-                    const Icon(Icons.search_outlined),
-                    const SizedBox(width: 12),
-                    Text(L10n.of(context).search),
                   ],
                 ),
               ),

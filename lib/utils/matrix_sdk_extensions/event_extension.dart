@@ -12,6 +12,26 @@ import 'package:matrix/matrix.dart';
 
 import 'matrix_file_extension.dart';
 
+extension PreviewSenderPrefix on Event {
+  /// A preview line carries the sender's name only where the event is that
+  /// sender's own text; a state change reads as one sentence on its own.
+  bool get isPreviewPrefixableMessage =>
+      type == EventTypes.Message &&
+      const {
+        MessageTypes.Text,
+        MessageTypes.Notice,
+        MessageTypes.Emote,
+        MessageTypes.None,
+      }.contains(messageType);
+
+  /// The `"<sender>: "` head Telegram paints on a group preview, and `You: ` for
+  /// a message this account sent.
+  String previewSenderPrefix(MatrixLocalizations i18n) =>
+      senderId == room.client.userID
+      ? '${i18n.you}: '
+      : '${senderFromMemoryOrFallback.calcDisplayname(i18n: i18n)}: ';
+}
+
 extension LocalizedBody on Event {
   Future<async.Result<MatrixFile?>> _getFile(BuildContext context) =>
       showFutureLoadingDialog(

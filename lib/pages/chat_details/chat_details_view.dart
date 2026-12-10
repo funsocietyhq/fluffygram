@@ -31,7 +31,9 @@ class ChatDetailsView extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    final room = Matrix.of(context).client.getRoomById(controller.roomId!);
+    final room = Matrix.of(
+      context,
+    ).client.getRoomById(RoomId(controller.roomId!));
     if (room == null) {
       return Scaffold(
         appBar: AppBar(title: Text(L10n.of(context).oopsSomethingWentWrong)),
@@ -196,12 +198,6 @@ class ChatDetailsView extends StatelessWidget {
                             spacing: 16,
                             runSpacing: 16,
                             children: [
-                              _MainChatDetailsButton(
-                                onPressed: () =>
-                                    context.go('/rooms/${room.id}/search'),
-                                label: L10n.of(context).search,
-                                icon: Icons.search,
-                              ),
                               _MainChatDetailsButton(
                                 onPressed: () => context.push(
                                   '/rooms/${room.id}/details/emotes',

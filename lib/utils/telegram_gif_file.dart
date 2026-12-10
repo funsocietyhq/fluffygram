@@ -67,9 +67,9 @@ abstract final class TelegramGifFile {
   /// `room.dart:2225`).
   static Future<Event?> sourceEvent(RecentGif gif, Client client) async {
     if (gif.eventId.isEmpty) return null;
-    final room = client.getRoomById(gif.room);
+    final room = client.getRoomById(RoomId(gif.room));
     if (room == null) return null;
-    return await room.getEventById(gif.eventId);
+    return await room.getEventById(EventId(gif.eventId));
   }
 
   /// One fetch at a time. A grid of 60 tiles used to start 60 downloads and

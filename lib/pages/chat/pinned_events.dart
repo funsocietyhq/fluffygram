@@ -3,85 +3,37 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import 'dart:async';
-
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat/chat.dart';
 import 'package:fluffychat/pages/chat/pinned_message_bar.dart';
-import 'package:fluffychat/widgets/avatar.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
-import 'package:fluffychat/widgets/adaptive_dialogs/show_modal_action_popup.dart';
-import 'package:fluffychat/widgets/future_loading_dialog.dart';
+import 'package:fluffychat/widgets/avatar.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
-
-/// Value prefix that turns an entry of the pinned-messages sheet into an unpin
-/// action instead of a jump. Telegram's own sheet does the same thing: each row
-/// can be opened or unpinned.
-const _unpinActionPrefix = 'unpin:';
 
 class PinnedEvents extends StatelessWidget {
   final ChatController controller;
 
   const PinnedEvents(this.controller, {super.key});
 
+  // The preview is the raw body with no sender prefix: Telegram's message line
+  // takes `messageText` (or the caption), caps it at 150 chars and turns
+  // newlines into spaces (ChatActivity.java:28956-28966), while the name line
+  // above carries "Pinned message" (:28900). The 150-char cap is not replicated:
+  // the 1-line ellipsis binds earlier at 14 dp on a phone.
   String _preview(BuildContext context, Event? event) =>
       event
           ?.calcLocalizedBodyFallback(
             MatrixLocals(L10n.of(context)),
-            withSenderNamePrefix: true,
+            withSenderNamePrefix: false,
             hideReply: true,
           )
           .replaceAll('\n', ' ') ??
       L10n.of(context).loadingPleaseWait;
 
-  Future<void> _displayPinnedEventsDialog(BuildContext context) async {
-    final l10n = L10n.of(context);
-    final eventsResult = await showFutureLoadingDialog(
-      context: context,
-      future: () => Future.wait(
-        controller.room.pinnedEventIds.map(
-          (eventId) => controller.room.getEventById(eventId),
-        ),
-      ),
-    );
-    final events = eventsResult.result;
-    if (events == null) return;
-    if (!context.mounted) return;
-
-    // Telegram's pinned-messages sheet: one row jumps, one row unpins. An id
-    // arrives from the jump rows, an `unpin:` value from the unpin rows.
-    final canPin = controller.room.canSendEvent(EventTypes.RoomPinnedEvents);
-    final action = await showModalActionPopup<String>(
-      context: context,
-      title: l10n.pin,
-      cancelLabel: l10n.cancel,
-      actions: [
-        for (final event in events)
-          AdaptiveModalAction(
-            value: event?.eventId ?? '',
-            icon: const Icon(Icons.push_pin_outlined),
-            label: _preview(context, event),
-          ),
-        if (canPin)
-          for (final event in events)
-            if (event != null)
-              AdaptiveModalAction(
-                value: '$_unpinActionPrefix${event.eventId}',
-                icon: const Icon(Icons.push_pin),
-                label: '${l10n.unpin} ${_preview(context, event)}',
-                isDestructive: true,
-              ),
-      ],
-    );
-
-    if (action == null) return;
-    if (action.startsWith(_unpinActionPrefix)) {
-      await controller.unpinEvent(action.substring(_unpinActionPrefix.length));
-      return;
-    }
-    controller.scrollToEventId(action);
-  }
+  void _openPinnedMessages(BuildContext context) =>
+      context.push('/rooms/${controller.room.id}/pinned');
 
   @override
   Widget build(BuildContext context) {
@@ -113,8 +65,8 @@ class PinnedEvents extends StatelessWidget {
           label: L10n.of(context).pinnedMessage,
           preview: _preview(context, event),
           pinCount: pinnedEventIds.length,
-          onTap: () => _displayPinnedEventsDialog(context),
-          onOpenPinList: () => _displayPinnedEventsDialog(context),
+          onTap: () => _openPinnedMessages(context),
+          onOpenPinList: () => _openPinnedMessages(context),
         );
       },
     );

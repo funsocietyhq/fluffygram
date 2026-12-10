@@ -223,7 +223,9 @@ class BackgroundPush {
           currentPusher.kind == 'http' &&
           currentPusher.appId == thisAppId &&
           currentPusher.appDisplayName == appDisplayName &&
-          currentPusher.deviceDisplayName == client.deviceName &&
+          // Compared with what `postPusher` below sends, or every start deletes
+          // the current pusher and registers a new one.
+          currentPusher.deviceDisplayName == appDisplayName &&
           currentPusher.lang == 'en' &&
           currentPusher.data.url.toString() == gatewayUrl &&
           currentPusher.data.format ==

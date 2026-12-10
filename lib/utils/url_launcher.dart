@@ -6,6 +6,7 @@
 import 'package:collection/collection.dart' show IterableExtension;
 import 'package:fluffychat/config/app_config.dart';
 import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/utils/matrix_id_wrappers.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/user_dialog.dart';
 import 'package:fluffychat/widgets/future_loading_dialog.dart';
@@ -154,8 +155,8 @@ class UrlLauncher {
       final roomIdOrAlias = identityParts.primaryIdentifier;
       final event = identityParts.secondaryIdentifier;
       var room =
-          matrix.client.getRoomByAlias(roomIdOrAlias) ??
-          matrix.client.getRoomById(roomIdOrAlias);
+          matrix.client.getRoomByAlias(RoomAlias(roomIdOrAlias)) ??
+          matrix.client.getRoomById(RoomId(roomIdOrAlias));
       var roomId = room?.id;
       // we make the servers a set and later on convert to a list, so that we can easily
       // deduplicate servers added via alias lookup and query parameter
@@ -168,7 +169,7 @@ class UrlLauncher {
         );
         final result = response.result;
         if (result != null) {
-          roomId = result.roomId;
+          roomId = result.roomId.asRoomIdOrNull;
           servers.addAll(result.servers!);
           room = matrix.client.getRoomById(roomId!);
         }
@@ -208,7 +209,7 @@ class UrlLauncher {
               title: 'Join room $roomIdOrAlias',
             ) ==
             OkCancelResult.ok) {
-          roomId = roomIdOrAlias;
+          roomId = roomIdOrAlias.asRoomIdOrNull;
           if (!context.mounted) return;
           final response = await showFutureLoadingDialog(
             context: context,
@@ -243,7 +244,7 @@ class UrlLauncher {
       final profileResult = await showFutureLoadingDialog(
         context: context,
         future: () =>
-            matrix.client.getProfileFromUserId(userId).catchError((_) {
+            matrix.client.getProfileFromUserId(UserId(userId)).catchError((_) {
               noProfileWarning = true;
               return Profile(userId: userId);
             }),

@@ -22,7 +22,6 @@ import 'package:fluffychat/pages/chat/chat.dart';
 import 'package:fluffychat/pages/chat/chat_app_bar_list_tile.dart';
 import 'package:fluffychat/pages/chat/chat_app_bar_title.dart';
 import 'package:fluffychat/pages/chat/chat_event_list.dart';
-import 'package:fluffychat/pages/chat/chat_search_panel.dart';
 import 'package:fluffychat/pages/chat/pinned_events.dart';
 import 'package:fluffychat/pages/chat/pinned_message_bar.dart';
 import 'package:fluffychat/pages/chat/reply_display.dart';
@@ -246,11 +245,6 @@ class ChatView extends StatelessWidget {
                     // remain here.
                     // The Customise sheet and the group call live in the
                     // three-dot menu, as Telegram carries them in its menu.
-                    IconButton(
-                      icon: const Icon(Icons.search),
-                      tooltip: 'Search',
-                      onPressed: controller.toggleChatSearch,
-                    ),
                     ChatSettingsPopupMenu(controller.room, true),
                   ],
                 ],
@@ -259,11 +253,6 @@ class ChatView extends StatelessWidget {
                   child: Column(
                     mainAxisSize: .min,
                     children: [
-                      TelegramChatSearchPanel(
-                        controller: controller,
-                        onClose: controller.toggleChatSearch,
-                        open: controller.chatSearchOpen,
-                      ),
                       PinnedEvents(controller),
                       if (activeThreadId != null)
                         SizedBox(

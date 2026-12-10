@@ -192,10 +192,9 @@ Future<void> _tryPushHelper(
   // Calculate the body
   final body = event.type == EventTypes.Encrypted
       ? l10n.newMessageInFluffyChat
-      : await event.calcLocalizedBody(
+      : event.calcLocalizedBody(
           matrixLocals,
           plaintextBody: true,
-          withSenderNamePrefix: false,
           hideReply: true,
           hideEdit: true,
           removeMarkdown: true,

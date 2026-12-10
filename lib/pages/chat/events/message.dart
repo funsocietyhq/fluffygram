@@ -841,8 +841,7 @@ class Message extends StatelessWidget {
                                             tailCornerRadius: mediaContainer
                                                 ? mediaHasCaption
                                                       ? TelegramBubbleGeometry
-                                                            .
-                                                            mediaCaptionCornerRadius
+                                                            .mediaCaptionCornerRadius
                                                       : TelegramBubbleGeometry
                                                             .cornerRadius
                                                 : TelegramBubbleGeometry
@@ -1018,7 +1017,9 @@ class Message extends StatelessWidget {
                                                                   eventId:
                                                                       event
                                                                           .inReplyToEventId() ??
-                                                                      '\$fake_event_id',
+                                                                      EventId(
+                                                                        '\$fake_event_id',
+                                                                      ),
                                                                   content: {
                                                                     'msgtype':
                                                                         'm.text',

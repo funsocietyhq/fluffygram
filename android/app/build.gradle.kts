@@ -88,8 +88,11 @@ android {
         release {
             signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
-            isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro")
+            // The shrinker keeps only resources Java and the manifest name; Flutter names its
+            // notification icon from a Dart string, so shrinking deletes it and nothing draws.
+            isShrinkResources = false
+            // AGP 9 refuses proguard-android.txt: its -dontoptimize disables R8 optimizations.
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
 }

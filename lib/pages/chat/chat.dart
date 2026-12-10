@@ -31,6 +31,7 @@ import 'package:fluffychat/pages/chat_details/chat_details.dart';
 import 'package:fluffychat/utils/adaptive_bottom_sheet.dart';
 import 'package:fluffychat/utils/error_reporter.dart';
 import 'package:fluffychat/utils/file_selector.dart';
+import 'package:fluffychat/utils/matrix_id_wrappers.dart';
 import 'package:fluffychat/utils/matrix_live_kit_calls/matrix_live_kit_call.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/event_extension.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/filtered_timeline_extension.dart';
@@ -83,7 +84,7 @@ class ChatPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final room =
-        timeline?.room ?? Matrix.of(context).client.getRoomById(roomId);
+        timeline?.room ?? Matrix.of(context).client.getRoomById(RoomId(roomId));
     if (room == null) {
       return Scaffold(
         appBar: AppBar(title: Text(L10n.of(context).oopsSomethingWentWrong)),
@@ -129,7 +130,7 @@ class ChatPageWithRoom extends StatefulWidget {
 
 class ChatController extends State<ChatPageWithRoom>
     with WidgetsBindingObserver {
-  Room get room => sendingClient.getRoomById(roomId) ?? widget.room;
+  Room get room => sendingClient.getRoomById(RoomId(roomId)) ?? widget.room;
 
   late Client sendingClient;
 
@@ -641,7 +642,7 @@ class ChatController extends State<ChatPageWithRoom>
           await room.getTimeline(
             onUpdate: updateView,
             onInsert: _insert,
-            eventContextId: eventContextId,
+            eventContextId: eventContextId.asEventIdOrNull,
           );
     } catch (e, s) {
       Logs().w('Unable to load timeline on event ID $eventContextId', e, s);
@@ -753,7 +754,7 @@ class ChatController extends State<ChatPageWithRoom>
     // ignore: unawaited_futures
     timeline
         .setReadMarker(
-          eventId: eventId,
+          eventId: eventId.asEventIdOrNull,
           public: AppSettings.sendPublicReadReceipts.value,
         )
         .whenComplete(() {
@@ -911,7 +912,7 @@ class ChatController extends State<ChatPageWithRoom>
         inReplyTo: replyEvent,
         editEventId: editEvent?.eventId,
         parseCommands: parseCommands,
-        threadRootEventId: activeThreadId,
+        threadRootEventId: activeThreadId.asEventIdOrNull,
       );
     } else {
       // The content builder of `telegram_link_preview.dart` stands in for
@@ -926,7 +927,7 @@ class ChatController extends State<ChatPageWithRoom>
         ),
         inReplyTo: replyEvent,
         editEventId: editEvent?.eventId,
-        threadRootEventId: activeThreadId,
+        threadRootEventId: activeThreadId.asEventIdOrNull,
       );
     }
     sendController.value = TextEditingValue(
@@ -956,8 +957,8 @@ class ChatController extends State<ChatPageWithRoom>
       },
       type: EventTypes.Sticker,
       inReplyTo: replyEvent,
-      threadRootEventId: activeThreadId,
-      threadLastEventId: threadLastEventId,
+      threadRootEventId: activeThreadId.asEventIdOrNull,
+      threadLastEventId: threadLastEventId.asEventIdOrNull,
     );
     _consumeReplyForMediaSend();
     await RecentStickers.record(sticker.url);
@@ -1062,8 +1063,8 @@ class ChatController extends State<ChatPageWithRoom>
         inReplyTo: replyEvent,
         // The marker rides along, or the replay is an ordinary video bubble.
         extraContent: gif.video ? {telegramMp4GifContentKey: true} : null,
-        threadRootEventId: activeThreadId,
-        threadLastEventId: threadLastEventId,
+        threadRootEventId: activeThreadId.asEventIdOrNull,
+        threadLastEventId: threadLastEventId.asEventIdOrNull,
       );
       _consumeReplyForMediaSend();
     } catch (e) {
@@ -1097,8 +1098,8 @@ class ChatController extends State<ChatPageWithRoom>
         },
         type: EventTypes.Message,
         inReplyTo: replyEvent,
-        threadRootEventId: activeThreadId,
-        threadLastEventId: threadLastEventId,
+        threadRootEventId: activeThreadId.asEventIdOrNull,
+        threadLastEventId: threadLastEventId.asEventIdOrNull,
       );
       _consumeReplyForMediaSend();
       return;
@@ -1118,8 +1119,8 @@ class ChatController extends State<ChatPageWithRoom>
       },
       type: EventTypes.Message,
       inReplyTo: replyEvent,
-      threadRootEventId: activeThreadId,
-      threadLastEventId: threadLastEventId,
+      threadRootEventId: activeThreadId.asEventIdOrNull,
+      threadLastEventId: threadLastEventId.asEventIdOrNull,
     );
     _consumeReplyForMediaSend();
   }
@@ -1350,7 +1351,7 @@ class ChatController extends State<ChatPageWithRoom>
       await room.sendFileEvent(
         file,
         inReplyTo: replyEvent,
-        threadRootEventId: activeThreadId,
+        threadRootEventId: activeThreadId.asEventIdOrNull,
         extraContent: {
           'info': {...file.info, 'duration': duration},
           'org.matrix.msc3245.voice': {},
@@ -1519,7 +1520,7 @@ class ChatController extends State<ChatPageWithRoom>
               if (client == null) {
                 return;
               }
-              final room = client.getRoomById(roomId)!;
+              final room = client.getRoomById(RoomId(roomId))!;
               await Event.fromJson(
                 event.toJson(),
                 room,
@@ -1539,7 +1540,7 @@ class ChatController extends State<ChatPageWithRoom>
 
   List<Client?> get currentRoomBundle {
     final clients = Matrix.of(context).currentBundle!;
-    clients.removeWhere((c) => c!.getRoomById(roomId) == null);
+    clients.removeWhere((c) => c!.getRoomById(RoomId(roomId)) == null);
     return clients;
   }
 
@@ -1619,16 +1620,6 @@ class ChatController extends State<ChatPageWithRoom>
       selectedEvents.clear();
     });
     inputFocus.requestFocus();
-  }
-
-  /// T40.3a: the in-chat search panel open flag. chat_view.dart renders the
-  /// panel in the appbar's bottom slot, Telegram-style: the field row replaces
-  /// the header title area and the list overlays the timeline.
-  bool chatSearchOpen = false;
-
-  void toggleChatSearch() {
-    chatSearchOpen = !chatSearchOpen;
-    setState(() {});
   }
 
   Future<void> scrollToEventId(

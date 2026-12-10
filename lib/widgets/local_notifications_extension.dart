@@ -6,6 +6,7 @@
 import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/utils/client_download_content_extension.dart';
+import 'package:fluffychat/utils/matrix_sdk_extensions/event_extension.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/utils/notification_background_handler.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
@@ -57,16 +58,20 @@ extension LocalNotificationsExtension on MatrixState {
     final title = event.room.getLocalizedDisplayname(
       MatrixLocals(L10n.of(context)),
     );
-    final body = await event.calcLocalizedBody(
+    var body = event.calcLocalizedBody(
       MatrixLocals(L10n.of(context)),
-      withSenderNamePrefix:
-          !event.room.isDirectChat ||
-          event.room.lastEvent?.senderId == client.userID,
       plaintextBody: true,
       hideReply: true,
       hideEdit: true,
       removeMarkdown: true,
     );
+    // A group notification names its sender, a DM to one person does not.
+    if (event.isPreviewPrefixableMessage &&
+        (!event.room.isDirectChat ||
+            event.room.lastEvent?.senderId == client.userID)) {
+      body =
+          '${event.previewSenderPrefix(MatrixLocals(L10n.of(context)))}$body';
+    }
     final avatarUrl = event.room.avatar;
 
     const size = 128;

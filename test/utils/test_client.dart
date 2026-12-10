@@ -6,6 +6,7 @@
 // ignore_for_file: depend_on_referenced_packages
 
 import 'package:fluffychat/config/setting_keys.dart';
+import 'package:fluffychat/utils/matrix_id_wrappers.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:matrix/encryption/utils/key_verification.dart';
 import 'package:matrix/matrix.dart';
@@ -53,10 +54,10 @@ Future<Client> prepareTestClient({
   );
   await client.init(
     newHomeserver: Uri.parse('https://fakeServer.notExisting'),
-    newDeviceID: 'ABCD1234',
+    newDeviceID: 'ABCD1234'.asDeviceIdOrNull,
     newDeviceName: 'Screenshot Tester',
     newToken: '1234',
-    newUserID: '@test:fakeServer.notExisting',
+    newUserID: '@test:fakeServer.notExisting'.asUserIdOrNull,
     newOlmAccount: pickledOlmAccount,
   );
   return client;

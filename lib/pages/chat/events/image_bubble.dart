@@ -51,8 +51,12 @@ class ImageBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    var borderRadius =
-        this.borderRadius ?? BorderRadius.circular(AppConfig.borderRadius);
+    // Telegram floats a sticker with no bubble, so a sticker carries no outline
+    // and no rounded box; the media border below is for photos and video only.
+    final isSticker = event.messageType == MessageTypes.Sticker;
+    var borderRadius = isSticker
+        ? BorderRadius.zero
+        : (this.borderRadius ?? BorderRadius.circular(AppConfig.borderRadius));
 
     final fileDescription = event.fileDescription;
     final textColor = this.textColor;
@@ -85,12 +89,14 @@ class ImageBubble extends StatelessWidget {
           clipBehavior: Clip.hardEdge,
           shape: RoundedRectangleBorder(
             borderRadius: borderRadius,
-            side: BorderSide(
-              color: Theme.of(context).brightness == Brightness.dark
-                  ? TelegramPalette.mediaBubbleBorder
-                  : Theme.of(context).dividerColor,
-              width: TelegramBubbleGeometry.mediaBorderWidth,
-            ),
+            side: isSticker
+                ? BorderSide.none
+                : BorderSide(
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? TelegramPalette.mediaBubbleBorder
+                        : Theme.of(context).dividerColor,
+                    width: TelegramBubbleGeometry.mediaBorderWidth,
+                  ),
           ),
           child: InkWell(
             onTap: onTap,

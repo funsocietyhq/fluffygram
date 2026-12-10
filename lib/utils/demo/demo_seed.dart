@@ -22,6 +22,7 @@ import 'dart:convert';
 import 'package:fluffychat/config/demo_mode.dart';
 import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/utils/demo/demo_media.dart';
+import 'package:fluffychat/utils/matrix_id_wrappers.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/flutter_matrix_dart_sdk_database/builder.dart';
 import 'package:matrix/matrix.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -126,8 +127,8 @@ MatrixEvent _event({
   String type = EventTypes.Message,
   String? stateKey,
 }) => MatrixEvent(
-  eventId: '\$$id:$kFluffyGramDemoServerName',
-  senderId: sender,
+  eventId: EventId('\$$id:$kFluffyGramDemoServerName'),
+  senderId: UserId(sender),
   type: type,
   content: content,
   originServerTs: ts,
@@ -390,7 +391,7 @@ Future<void> _seedRoom(
   int notificationCount = 0,
   Map<String, Object?>? roomTag,
 }) async {
-  final room = Room(id: roomId, client: client);
+  final room = Room(id: RoomId(roomId), client: client);
   final update = JoinedRoomUpdate(
     summary: RoomSummary.fromJson(<String, Object?>{
       'm.heroes': heroes,
@@ -413,10 +414,15 @@ Future<void> _seedRoom(
       : Event.fromMatrixEvent(timeline.last, room);
 
   await client.database.transaction(() async {
-    await client.database.storeRoomUpdate(roomId, update, lastEvent, client);
+    await client.database.storeRoomUpdate(
+      RoomId(roomId),
+      update,
+      lastEvent,
+      client,
+    );
     for (final event in state) {
       await client.database.storeEventUpdate(
-        roomId,
+        RoomId(roomId),
         event,
         EventUpdateType.state,
         client,
@@ -424,7 +430,7 @@ Future<void> _seedRoom(
     }
     for (final event in timeline) {
       await client.database.storeEventUpdate(
-        roomId,
+        RoomId(roomId),
         event,
         EventUpdateType.timeline,
         client,
@@ -434,7 +440,7 @@ Future<void> _seedRoom(
 
   if (roomTag != null) {
     await client.database.storeRoomAccountData(
-      roomId,
+      RoomId(roomId),
       BasicEvent(type: 'm.tag', content: roomTag),
     );
   }
@@ -711,8 +717,8 @@ Future<Client> buildDemoClient({DatabaseApi? database}) async {
   await client.database.storeClient(
     homeserverUrl: kFluffyGramDemoHomeserverUrl,
     token: 'fluffygram-demo-token',
-    userId: demoUserId,
-    deviceId: demoDeviceId,
+    userId: UserId(demoUserId),
+    deviceId: demoDeviceId.asDeviceIdOrNull,
     deviceName: 'FluffyGram demo',
   );
 

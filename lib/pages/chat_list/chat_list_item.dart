@@ -18,6 +18,7 @@ import 'package:fluffychat/pages/chat_list/chat_list_geometry.dart';
 import 'package:fluffychat/pages/chat_list/telegram_dialog_date.dart';
 import 'package:fluffychat/pages/chat_list/unread_bubble.dart';
 import 'package:fluffychat/utils/matrix_live_kit_calls/matrix_live_kit_call.dart';
+import 'package:fluffychat/utils/matrix_sdk_extensions/event_extension.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/widgets/hover_builder.dart';
 import 'package:material_ui/material_ui.dart';
@@ -105,13 +106,14 @@ class ChatListItem extends StatelessWidget {
 
     // Telegram draws the preview as "<sender>: <body>" from one paint, inked
     // with a theme key and never with the sender's colour
-    // (DialogCell.java:4213-4221). Build the same prefix the matrix SDK prepends
-    // so the row can split the string it returns and restyle its head.
+    // (DialogCell.java:4213-4221). The row owns that prefix, and the account's
+    // own messages read "You: ".
     final withSenderNamePrefix =
         lastEvent != null &&
+        lastEvent.isPreviewPrefixableMessage &&
         (!isDirectChat || directChatMatrixId != lastEvent.senderId);
     final senderPrefix = withSenderNamePrefix
-        ? '${lastEvent.senderId == room.client.userID ? L10n.of(context).you : lastEvent.senderFromMemoryOrFallback.calcDisplayname(i18n: MatrixLocals(L10n.of(context)))}: '
+        ? lastEvent.previewSenderPrefix(MatrixLocals(L10n.of(context)))
         : '';
     // chats_nameMessage_threeLines (T43.1): the phone layout's name ink, night
     // #EBEBEB / day #424449, set at DialogCell.java:4219. The day blue #298ACF
@@ -451,24 +453,19 @@ class ChatListItem extends StatelessWidget {
                               '${lastEvent?.eventId}_${lastEvent?.type}_${lastEvent?.redacted}',
                             ),
                             future: needLastEventSender
-                                ? lastEvent.calcLocalizedBody(
-                                    MatrixLocals(L10n.of(context)),
-                                    hideReply: true,
-                                    hideEdit: true,
-                                    plaintextBody: true,
-                                    removeMarkdown: true,
-                                    withSenderNamePrefix: withSenderNamePrefix,
-                                  )
+                                ? lastEvent.fetchSenderUser()
                                 : null,
-                            initialData: lastEvent?.calcLocalizedBodyFallback(
-                              MatrixLocals(L10n.of(context)),
-                              hideReply: true,
-                              hideEdit: true,
-                              plaintextBody: true,
-                              removeMarkdown: true,
-                              withSenderNamePrefix: withSenderNamePrefix,
-                            ),
                             builder: (context, snapshot) {
+                              // calcLocalizedBody is synchronous; the sender fetch stays because it
+                              // is what localizes "<sender> joined" strings, and the rebuild it
+                              // triggers is what refreshes that sender name.
+                              final body = lastEvent?.calcLocalizedBody(
+                                MatrixLocals(L10n.of(context)),
+                                hideReply: true,
+                                hideEdit: true,
+                                plaintextBody: true,
+                                removeMarkdown: true,
+                              );
                               final previewText =
                                   room.membership == Membership.invite
                                   ? room
@@ -481,15 +478,9 @@ class ChatListItem extends StatelessWidget {
                                         (isDirectChat
                                             ? L10n.of(context).newChatRequest
                                             : L10n.of(context).inviteGroupChat)
-                                  : snapshot.data?.trim().replaceAll(
-                                          '\n',
-                                          ' ',
-                                        ) ??
+                                  : body?.trim().replaceAll('\n', ' ') ??
                                         L10n.of(context).noMessagesYet;
                               // 1 preview line: the measured row is 52dp.
-                              final hasPrefix =
-                                  senderPrefix.isNotEmpty &&
-                                  previewText.startsWith(senderPrefix);
                               // Telegram puts a chat's saved draft in place of
                               // the preview: the label "Draft" in the theme key
                               // chats_draft, then ": " and the draft text. That
@@ -519,7 +510,7 @@ class ChatListItem extends StatelessWidget {
                                       if (draft != null)
                                         TextSpan(text: draft)
                                       else ...[
-                                        if (hasPrefix)
+                                        if (senderPrefix.isNotEmpty)
                                           TextSpan(
                                             text: senderPrefix,
                                             style: TextStyle(
@@ -528,13 +519,7 @@ class ChatListItem extends StatelessWidget {
                                               color: senderPrefixColor,
                                             ),
                                           ),
-                                        TextSpan(
-                                          text: hasPrefix
-                                              ? previewText.substring(
-                                                  senderPrefix.length,
-                                                )
-                                              : previewText,
-                                        ),
+                                        TextSpan(text: previewText),
                                       ],
                                     ],
                                   ),

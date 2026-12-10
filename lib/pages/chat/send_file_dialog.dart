@@ -15,6 +15,7 @@ import 'package:fluffychat/config/recent_stickers.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat/image_edit_geometry.dart';
 import 'package:fluffychat/pages/chat/trust_user_key_dialog.dart';
+import 'package:fluffychat/utils/matrix_id_wrappers.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_file_extension.dart';
 import 'package:fluffychat/utils/other_party_can_receive.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
@@ -302,8 +303,8 @@ class SendFileDialogState extends State<SendFileDialog> {
             shrinkImageMaxDimension: shrinkImageMaxDimension,
             extraContent: _extraContent(label),
             inReplyTo: widget.inReplyTo,
-            threadRootEventId: widget.threadRootEventId,
-            threadLastEventId: widget.threadLastEventId,
+            threadRootEventId: widget.threadRootEventId.asEventIdOrNull,
+            threadLastEventId: widget.threadLastEventId.asEventIdOrNull,
           );
         } on MatrixException catch (e) {
           final retryAfterMs = e.retryAfterMs;
@@ -365,8 +366,8 @@ class SendFileDialogState extends State<SendFileDialog> {
       },
       type: EventTypes.Sticker,
       inReplyTo: widget.inReplyTo,
-      threadRootEventId: widget.threadRootEventId,
-      threadLastEventId: widget.threadLastEventId,
+      threadRootEventId: widget.threadRootEventId.asEventIdOrNull,
+      threadLastEventId: widget.threadLastEventId.asEventIdOrNull,
     );
     // Telegram's recents row takes the sticker once the send is through, the
     // same rule as the tray tile (`chat.dart:854`): a failed send never enters.
